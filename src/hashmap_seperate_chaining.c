@@ -20,7 +20,7 @@ size_t createHash(void* key, size_t key_size) {
 
 int isEqualKeys(DynamicData a, DynamicData b) {
   if (a.data_size != b.data_size) return 0;
-  return memcmp(a.data, b.data, a.data_size);
+  return memcmp(a.data, b.data, a.data_size) == 0;
 }
 
 void* copy_data(DynamicData data) {
@@ -65,59 +65,68 @@ Map* map_create(size_t capacity, size_t (*hash)(void*, size_t),
 }
 
 int map_put(Map* map, DynamicData key, DynamicData value) {
-  // Copy Data so the data is really stored in the Heap and not in the stack
-  // which will most likely be destroyed soon
   key.data = copy_data(key);
   value.data = copy_data(value);
 
-  // Create Hash and let it wrap around the capacity to get to a certain index
   size_t hash = createHash(key.data, key.data_size);
   size_t index = hash % map->capacity;
 
-  // If the Head of the Linked List points to an empty linked list we create the
-  // first Element
   if (!map->buckets[index]) {
-    map->buckets[index] = malloc(sizeof(KeyValuePair));
-    if (!map->buckets[index]) {
-      fprintf(stderr, "ERROR: BUCKET FOR KEY COULD NOT BE ALLOCATED!\n");
+    KeyValuePair* new_pair;
+    new_pair = malloc(sizeof(KeyValuePair));
+    if (!new_pair) {
+      fprintf(stderr, "ERROR: NEXT IN LIST COULD NOT BE ALLOCATED\n");
       return -1;
     }
-    map->buckets[index]->key.data = NULL;
-    map->buckets[index]->key.data_size = 0;
-    map->buckets[index]->value.data = NULL;
-    map->buckets[index]->value.data_size = 0;
-    map->buckets[index]->next = NULL;
+    new_pair->next = NULL;
+    new_pair->key.data = NULL;
+    new_pair->key.data_size = 0;
+    new_pair->value.data = NULL;
+    new_pair->value.data_size = 0;
+    map->buckets[index] = new_pair;
   }
 
-  // Follow the Linked List until we are at the very last Element or we have hit
-  // the element with the same Key
   KeyValuePair* pair = map->buckets[index];
-  while (!map->equals(key, pair->key) && pair->next) pair = pair->next;
 
-  int new_key = !map->equals(key, pair->key);
+  while (pair) {
+    int key_unset = pair->key.data == NULL || pair->key.data_size == 0;
+    int value_unset = pair->value.data == NULL || pair->value.data_size == 0;
+    int pair_unset = key_unset && value_unset;
 
-  // If the current pair still doesnt have the key we are looking for
-  if (new_key) {
-    // we allocate for the next pair of the hashmap
-    pair->next = malloc(sizeof(KeyValuePair));
-    if (!pair->next) {
-      fprintf(stderr,
-              "ERROR: NEXT LINKED LIST ELEMENT COULD NOT BE ALLOCATED!\n");
-      return -1;
+    int matching_key = map->equals(key, pair->key);
+
+    if (matching_key) {
+      if (pair->key.data) free(pair->key.data);
+      if (pair->value.data) free(pair->value.data);
+      pair->key = key;
+      pair->value = value;
+      return 0;
+    } else if (pair_unset) {
+      pair->key = key;
+      pair->value = value;
+      pair->next = NULL;
+      return 1;
     }
-    // go into the pair
+
+    if (!pair->next) {
+      KeyValuePair* new_pair;
+      new_pair = malloc(sizeof(KeyValuePair));
+      if (!new_pair) {
+        fprintf(stderr, "ERROR: NEXT IN LIST COULD NOT BE ALLOCATED\n");
+        return -1;
+      }
+      new_pair->next = NULL;
+      new_pair->key.data = NULL;
+      new_pair->key.data_size = 0;
+      new_pair->value.data = NULL;
+      new_pair->value.data_size = 0;
+      pair->next = new_pair;
+    }
+
     pair = pair->next;
-  } else {
-    if (pair->key.data) free(pair->key.data);
-    if (pair->value.data) free(pair->value.data);
   }
 
-  // and we initialize the variables of the current pair
-  pair->key = key;
-  pair->value = value;
-  pair->next = NULL;
-
-  return new_key ? 1 : 0;
+  return -1;
 }
 
 DynamicData* map_get(Map* map, DynamicData key) {
@@ -169,4 +178,42 @@ int map_remove(Map* map, DynamicData key) {
   return 0;
 }
 
-void map_destroy(Map* map) {}
+void map_destroy(Map* map) {
+  if (!map) return;
+
+  for (size_t i = 0; i < map->capacity; i++) {
+    KeyValuePair* pair = map->buckets[i];
+    while (pair) {
+      if (pair->key.data) free(pair->key.data);
+      if (pair->value.data) free(pair->value.data);
+
+      KeyValuePair* prev = pair;
+      pair = pair->next;
+
+      free(prev);
+    }
+  }
+  if (map->buckets) free(map->buckets);
+  free(map);
+}
+
+void print_map(Map* map, int print_data) {
+  for (size_t i = 0; i < map->capacity; i++) {
+    printf("BUCKET [%zu]: ", i);
+
+    KeyValuePair* pair = map->buckets[i];
+
+    while (pair) {
+      if (print_data == 0)
+        printf("{ [%zu] : [%zu] } ", pair->key.data_size,
+               pair->value.data_size);
+      else {
+        printf("{ %s : %s }", pair->key.data ? (char*)pair->key.data : "NULL",
+               pair->value.data ? (char*)pair->value.data : "NULL");
+      }
+      pair = pair->next;
+    }
+
+    printf("[NULL]\n");
+  }
+}

@@ -83,6 +83,12 @@ int map_remove(Map* map, DynamicData key);
  */
 void map_destroy(Map* map);
 
+/**
+ * DEBUGGING
+ */
+
+void print_map(Map* map, int print_data);
+
 #ifdef __cplusplus
 }
 #endif

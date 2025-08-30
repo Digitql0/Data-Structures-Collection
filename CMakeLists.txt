@@ -17,6 +17,12 @@ target_include_directories(dataStructures PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/inc
 
 set(APP_SOURCES src/main.c)
 
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    message(STATUS "Enabling AddressSanitizer")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fsanitize=address -g -O1")
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fsanitize=address")
+endif()
+
 # Build as an Executable
 add_executable(dataStructuresApp ${APP_SOURCES})
 target_link_libraries(dataStructuresApp PRIVATE dataStructures)

@@ -7,37 +7,11 @@
 
 static const size_t DEFAULT_CAPACITY = 16;
 
-// Hash Prodcedure FNV-1a
-size_t createHash(void* key, size_t key_size) {
-  uint8_t* data = (uint8_t*)key;
-  size_t hash = 14695981039346656037UL;
-  for (size_t i = 0; i < key_size; i++) {
-    hash ^= data[i];
-    hash *= 1099511628211UL;
-  }
-  return hash;
-}
-
-int isEqualKeys(DynamicData a, DynamicData b) {
-  if (a.data_size != b.data_size) return 0;
-  return memcmp(a.data, b.data, a.data_size) == 0;
-}
-
-void* copy_data(DynamicData data) {
-  if (!data.data || data.data_size == 0) return NULL;
-
-  void* dest = malloc(data.data_size);
-  if (!dest) return NULL;
-
-  memcpy(dest, data.data, data.data_size);
-  return dest;
-}
-
 Map* map_create(size_t capacity, size_t (*hash)(void*, size_t),
                 int (*equals)(DynamicData, DynamicData)) {
   if (capacity == 0) capacity = DEFAULT_CAPACITY;
-  if (hash == NULL) hash = createHash;
-  if (equals == NULL) equals = isEqualKeys;
+  if (hash == NULL) hash = create_hash;
+  if (equals == NULL) equals = is_equal_keys;
 
   // Allocate a Pointer to memory which holds the Map data
   Map* map_ptr = malloc(sizeof(Map));
@@ -68,7 +42,7 @@ int map_put(Map* map, DynamicData key, DynamicData value) {
   key.data = copy_data(key);
   value.data = copy_data(value);
 
-  size_t hash = createHash(key.data, key.data_size);
+  size_t hash = create_hash(key.data, key.data_size);
   size_t index = hash % map->capacity;
 
   if (!map->buckets[index]) {
@@ -130,7 +104,7 @@ int map_put(Map* map, DynamicData key, DynamicData value) {
 }
 
 DynamicData* map_get(Map* map, DynamicData key) {
-  size_t hash = createHash(key.data, key.data_size);
+  size_t hash = create_hash(key.data, key.data_size);
   size_t index = hash % map->capacity;
 
   KeyValuePair* pair = map->buckets[index];
@@ -145,7 +119,7 @@ DynamicData* map_get(Map* map, DynamicData key) {
 }
 
 int map_remove(Map* map, DynamicData key) {
-  size_t hash = createHash(key.data, key.data_size);
+  size_t hash = create_hash(key.data, key.data_size);
   size_t index = hash % map->capacity;
 
   KeyValuePair* pair = map->buckets[index];

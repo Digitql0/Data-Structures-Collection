@@ -3,14 +3,11 @@
 
 #include <stddef.h>
 
+#include "shared.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef struct {
-  void* data;
-  size_t data_size;
-} DynamicData;
 
 typedef struct KeyValuePair {
   DynamicData key;
@@ -25,25 +22,6 @@ typedef struct Map {
   size_t (*hash)(void* key, size_t key_size);   // hash function
   int (*equals)(DynamicData a, DynamicData b);  // equality function
 } Map;
-
-// -----------------
-// Utility Functions
-// -----------------
-
-/**
- * @brief
- */
-size_t createHash(void* key, size_t key_size);
-
-/**
- * @brief
- */
-int isEqualKeys(DynamicData a, DynamicData b);
-
-/**
- * @brief
- */
-void* copy_data(DynamicData data);
 
 // --------------
 // User Functions

@@ -50,7 +50,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/in
 # find_package(secondPackage required)
 # target_link_libraries(${PROJECT_NAME} PUBLIC firstPackage secondPackage)
 
-set(APP_SOURCES src/main.cpp)
+set(APP_SOURCES src/main.c)
 
 # Build as an Executable
 add_executable(${PROJECT_NAME}App ${APP_SOURCES})

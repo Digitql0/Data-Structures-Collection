@@ -83,6 +83,7 @@ int test_array() {
     dynamic_array* arr = make_dynamic_array(20);
     if (!arr) {
         fprintf(stderr, "DYNAMIC ARRAY NOT BE ABLE TO BE MADE!");
+        return 1;
     }
 
     printf("20 = %zu\n", get_capacity(arr));
@@ -117,4 +118,6 @@ int test_array() {
     printf("0 = %zu\n", get_size(arr));
 
     destroy_dynamic_array(arr);
+
+    return 0;
 }
